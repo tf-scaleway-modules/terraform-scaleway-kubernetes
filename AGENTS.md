@@ -1,7 +1,7 @@
 # AGENTS.md — terraform-modules-scaleway-kubernetes
 
 ## Project
-OpenTofu (>= 1.11.0) and Terraform (>= 1.11.0) module: a Scaleway Kapsule/Multicloud Kubernetes cluster with its node pools. Published on GitLab at leminnov/terraform/modules/scaleway-kubernetes;
+OpenTofu (>= 1.11.0) and Terraform (>= 1.11.0) module: a Scaleway Kapsule/Multicloud Kubernetes cluster with its node pools. Published at https://github.com/tf-scaleway-modules/terraform-scaleway-kubernetes (GitLab: read-only backup mirror);
 consumers pin a git tag. Planning uses OpenSpec (`openspec/`). Engineering
 standards live in the `quality`, `repository` and `terraform` OpenSpec stores, the single
 source of truth; this file only routes to them.

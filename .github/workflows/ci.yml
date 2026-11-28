@@ -2,36 +2,46 @@ name: CI
 
 on:
   push:
-    branches: ["*"]
-    tags-ignore:
-      - "v*"
+    branches: [main]
   pull_request:
-    branches: [main, develop]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  GIT_CLIFF_VERSION: "2.7.0"
+  # Same pins as mise.toml (the single source for local runs).
+  MISE_VERSION: "2026.10.17"
   OSV_SCANNER_VERSION: "1.9.1"
+  # Same as the "npm:@fission-ai/openspec" pin in mise.toml.
+  OPENSPEC_VERSION: "1.14.3"
 
 jobs:
-  # =============================================================================
+  # ===========================================================================
   # PRE-COMMIT - Runs all pre-commit hooks with mise tools
-  # =============================================================================
+  # ===========================================================================
   pre-commit:
     name: Pre-commit
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.13"
 
       - name: Cache pre-commit
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
@@ -39,58 +49,90 @@ jobs:
             pre-commit-${{ runner.os }}-
 
       - name: Install mise
-        uses: jdx/mise-action@v2
+        uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac # v2.4.4
         with:
+          version: ${{ env.MISE_VERSION }}
           install: true
           cache: true
 
       - name: Create initial tag if needed
         run: |
           if ! git describe --tags 2>/dev/null; then
-            git tag v0.0.0 $(git rev-list --max-parents=0 HEAD) 2>/dev/null || true
+            git tag v0.0.0 "$(git rev-list --max-parents=0 HEAD)" 2>/dev/null || true
           fi
 
       - name: Run pre-commit
         run: pre-commit run -a -v --show-diff-on-failure --color always
 
-  # =============================================================================
+  # ===========================================================================
   # OSV SCANNER - Security vulnerability scanning
-  # =============================================================================
+  # ===========================================================================
   osv-scanner:
     name: OSV Scanner
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Install OSV Scanner
         run: |
-          curl -fsSL "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64" \
-            -o osv-scanner
-          chmod +x osv-scanner
-          sudo mv osv-scanner /usr/local/bin/
+          set -eu
+          base="https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}"
+          curl -fsSLO "$base/osv-scanner_linux_amd64"
+          curl -fsSLO "$base/osv-scanner_SHA256SUMS"
+          grep ' osv-scanner_linux_amd64$' osv-scanner_SHA256SUMS | sha256sum -c -
+          sudo install -m 0755 osv-scanner_linux_amd64 /usr/local/bin/osv-scanner
+          rm -f osv-scanner_linux_amd64 osv-scanner_SHA256SUMS
 
       - name: Run OSV Scanner
         run: osv-scanner -r .
         continue-on-error: ${{ github.event_name == 'pull_request' }}
 
-  # =============================================================================
-  # OPENTOFU VALIDATION
-  # =============================================================================
-  validate-opentofu:
-    name: OpenTofu Validate
-    runs-on: ubuntu-latest
+  # ===========================================================================
+  # OPENSPEC - Strict validation of openspec/ (same as `mise run spec-validate`)
+  # ===========================================================================
+  validate-specs:
+    name: OpenSpec
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js (mise.toml pin)
+        uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac # v2.4.4
+        with:
+          version: ${{ env.MISE_VERSION }}
+          install: true
+          install_args: node
+          cache: true
+
+      - name: Validate specs and change proposals
+        run: npx -y "@fission-ai/openspec@${OPENSPEC_VERSION}" validate --all --strict
+
+  # ===========================================================================
+  # OPENTOFU VALIDATION AND UNIT TESTS
+  # ===========================================================================
+  validate-opentofu:
+    name: OpenTofu Validate
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Setup OpenTofu
-        uses: opentofu/setup-opentofu@v1
+        uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f # v1.0.8
         with:
           tofu_version: "1.13.10"
 
       - name: Cache Terraform plugins
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .terraform
           key: terraform-${{ runner.os }}-${{ hashFiles('**/*.tf') }}
@@ -106,23 +148,62 @@ jobs:
       - name: OpenTofu Format Check
         run: tofu fmt -check -recursive
 
-  # =============================================================================
-  # TFLINT VALIDATION
-  # =============================================================================
-  validate-tflint:
-    name: TFLint
-    runs-on: ubuntu-latest
+      - name: OpenTofu Unit Tests
+        run: tofu test
+
+  # ===========================================================================
+  # TERRAFORM VALIDATION - module and every example
+  # ===========================================================================
+  validate-terraform:
+    name: Terraform Validate
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install Terraform (mise.toml pin)
+        uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac # v2.4.4
+        with:
+          version: ${{ env.MISE_VERSION }}
+          install: true
+          install_args: terraform
+          cache: true
+
+      - name: Terraform Init and Validate
+        run: |
+          set -eu
+          terraform init -backend=false
+          terraform validate
+
+      - name: Validate every example
+        run: |
+          set -eu
+          for d in examples/*/; do
+            echo "::: validating $d"
+            (cd "$d" && terraform init -backend=false && terraform validate)
+          done
+
+  # ===========================================================================
+  # TFLINT VALIDATION
+  # ===========================================================================
+  validate-tflint:
+    name: TFLint
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Setup TFLint
-        uses: terraform-linters/setup-tflint@v4
+        uses: terraform-linters/setup-tflint@90f302c255ef959cbfb4bd10581afecdb7ece3e6 # v4.1.1
         with:
           tflint_version: "v0.56.0"
 
       - name: Cache TFLint plugins
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.tflint.d/plugins
           key: tflint-${{ runner.os }}-${{ hashFiles('.tflint.hcl') }}
