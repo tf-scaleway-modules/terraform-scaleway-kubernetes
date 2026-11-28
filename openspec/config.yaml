@@ -27,7 +27,7 @@ context: |
   Project: OpenTofu/Terraform module that creates and manages a Scaleway
   Kapsule/Multicloud Kubernetes cluster (scaleway_k8s_cluster) and its node
   pools (scaleway_k8s_pool). Published at
-  gitlab.com/leminnov/terraform/modules/scaleway-kubernetes; consumers pin
+  https://github.com/tf-scaleway-modules/terraform-scaleway-kubernetes; consumers pin
   it with ?ref=vX.Y.Z. License: Apache-2.0.
 
   Stack: HCL only. required_version >= 1.11.0. Providers pinned with ~> in

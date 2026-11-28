@@ -1,0 +1,37 @@
+name: Mirror to GitLab
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+permissions: {}
+concurrency:
+  group: gitlab-mirror
+  cancel-in-progress: false
+jobs:
+  mirror:
+    name: Mirror to GitLab
+    if: github.repository == 'tf-scaleway-modules/terraform-scaleway-kubernetes'
+    runs-on: ubuntu-24.04
+    environment: gitlab-mirror
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Push main and tags to the GitLab backup
+        env:
+          SSH_KEY: ${{ secrets.GITLAB_MIRROR_SSH_KEY }}
+          TARGET: git@gitlab.com:leminnov/terraform/modules/scaleway-kubernetes.git
+        run: |
+          set -eu
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/gitlab_mirror
+          chmod 600 ~/.ssh/gitlab_mirror
+          # gitlab.com ED25519, SHA256:eUXGGm1YGsMAS7vkcx6JOJdOGHPem5gQp4taiCfCLB8
+          echo 'gitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf' > ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND='ssh -i ~/.ssh/gitlab_mirror -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes'
+          git fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main' '+refs/tags/v*:refs/tags/v*'
+          git push "$TARGET" 'refs/remotes/origin/main:refs/heads/main' 'refs/tags/v*:refs/tags/v*'

@@ -14,11 +14,11 @@ terraform-docs = '0.21.0'
 tflint = '0.56.0'
 python = '3.13'
 # Runtime of the openspec CLI and required by mise's npm backend to install
-# it; same major as the node image of .gitlab/specs.yml.
+# it; the OpenSpec job of .github/workflows/ci.yml installs node from here.
 node = '24.22.1'
 # Spec-driven development CLI (openspec/, .claude/skills/openspec-*). The
 # skills shell out to `openspec`, so it must be on PATH. Keep equal to
-# OPENSPEC_VERSION in .gitlab/global.yml.
+# OPENSPEC_VERSION in .github/workflows/ci.yml.
 "npm:@fission-ai/openspec" = '1.14.3'
 
 [tasks.rm-cache]
