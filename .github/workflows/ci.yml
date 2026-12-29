@@ -19,4 +19,4 @@ jobs:
     name: CI
     permissions:
       contents: read
-    uses: tf-scaleway-modules/.github/.github/workflows/module-ci.yml@30eb36363b84fe38526535a319aae025d93112a5 # v1.0.1
+    uses: tf-scaleway-modules/.github/.github/workflows/module-ci.yml@d3aa84dd2589ab48d28d0b23506691496ed24ba8 # v1.0.2
