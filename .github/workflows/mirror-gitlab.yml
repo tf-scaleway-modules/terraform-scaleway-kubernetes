@@ -16,5 +16,5 @@ jobs:
     name: Mirror to GitLab
     permissions:
       contents: read
-    uses: tf-scaleway-modules/.github/.github/workflows/module-mirror-gitlab.yml@8f6a16c50da530432f87ec20c16cfa390725ebe7 # v1.0.0
+    uses: tf-scaleway-modules/.github/.github/workflows/module-mirror-gitlab.yml@30eb36363b84fe38526535a319aae025d93112a5 # v1.0.1
     secrets: inherit

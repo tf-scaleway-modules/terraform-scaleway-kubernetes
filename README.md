@@ -100,14 +100,14 @@ Set either `no_ip_allowed = true` (full isolation) or `rules`, each with a `desc
 ## Requirements
 
 | Name | Version |
-|------|---------|
+| ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.11.0 |
 | <a name="requirement_scaleway"></a> [scaleway](#requirement\_scaleway) | ~> 2.89 |
 
 ## Providers
 
 | Name | Version |
-|------|---------|
+| ---- | ------- |
 | <a name="provider_scaleway"></a> [scaleway](#provider\_scaleway) | ~> 2.89 |
 
 ## Modules
@@ -117,7 +117,7 @@ No modules.
 ## Resources
 
 | Name | Type |
-|------|------|
+| ---- | ---- |
 | [scaleway_k8s_acl.this](https://registry.terraform.io/providers/scaleway/scaleway/latest/docs/resources/k8s_acl) | resource |
 | [scaleway_k8s_cluster.this](https://registry.terraform.io/providers/scaleway/scaleway/latest/docs/resources/k8s_cluster) | resource |
 | [scaleway_k8s_pool.this](https://registry.terraform.io/providers/scaleway/scaleway/latest/docs/resources/k8s_pool) | resource |
@@ -125,7 +125,7 @@ No modules.
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_admission_plugins"></a> [admission\_plugins](#input\_admission\_plugins) | List of Kubernetes admission plugins to enable on the cluster | `list(string)` | `[]` | no |
 | <a name="input_api_server_acl"></a> [api\_server\_acl](#input\_api\_server\_acl) | API server allow-list: set either `no_ip_allowed = true` (full isolation) or `rules`. `null` creates no ACL and keeps the provider default (allow all). The API server refuses callers outside the rules, including the machine that runs apply; see Input reference in the README. | <pre>object({<br/>    no_ip_allowed = optional(bool, false)<br/>    rules = optional(list(object({<br/>      ip              = optional(string)<br/>      scaleway_ranges = optional(bool, false)<br/>      description     = optional(string)<br/>    })), [])<br/>  })</pre> | `null` | no |
 | <a name="input_apiserver_cert_sans"></a> [apiserver\_cert\_sans](#input\_apiserver\_cert\_sans) | Additional Subject Alternative Names for the API server certificate | `list(string)` | `[]` | no |
@@ -150,7 +150,7 @@ No modules.
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_apiserver_url"></a> [apiserver\_url](#output\_apiserver\_url) | URL of the Kubernetes API server |
 | <a name="output_cni"></a> [cni](#output\_cni) | CNI plugin used by the cluster |
 | <a name="output_created_at"></a> [created\_at](#output\_created\_at) | Creation timestamp of the cluster |

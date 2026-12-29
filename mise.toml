@@ -2,18 +2,18 @@
 auto_install = true
 
 [tools]
-pre-commit = '4.3'
-git-cliff = '2.7.0'
+pre-commit = '4.7.0'
+git-cliff = '2.14.2'
 age = '1.2'
 sops = '3.11'
 shfmt = '3.12'
 yamlfmt = '0.20'
-opentofu = '1.13.10'
-terraform = '1.17.2'
-terraform-docs = '0.21.0'
-tflint = '0.56.0'
+opentofu = '1.13.13'
+terraform = '1.17.3'
+terraform-docs = '0.25.1'
+tflint = '0.66.0'
 # Security scanner of the Trivy CI job.
-trivy = '0.76.2'
+trivy = '0.77.0'
 python = '3.13'
 # Runtime of the openspec CLI and required by mise's npm backend to install
 # it.
