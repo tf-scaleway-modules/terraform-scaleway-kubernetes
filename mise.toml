@@ -12,13 +12,14 @@ opentofu = '1.13.10'
 terraform = '1.17.2'
 terraform-docs = '0.21.0'
 tflint = '0.56.0'
+# Security scanner of the Trivy CI job.
+trivy = '0.76.2'
 python = '3.13'
 # Runtime of the openspec CLI and required by mise's npm backend to install
-# it; the OpenSpec job of .github/workflows/ci.yml installs node from here.
+# it.
 node = '24.22.1'
 # Spec-driven development CLI (openspec/, .claude/skills/openspec-*). The
-# skills shell out to `openspec`, so it must be on PATH. Keep equal to
-# OPENSPEC_VERSION in .github/workflows/ci.yml.
+# skills shell out to `openspec`, so it must be on PATH.
 "npm:@fission-ai/openspec" = '1.14.3'
 
 [tasks.rm-cache]

@@ -1,128 +1,19 @@
+# A vX.Y.Z tag runs every check and publishes the release. Run by hand, it publishes nothing.
 name: Release
 
 on:
   push:
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+*"
+  workflow_dispatch:
 
-permissions:
-  contents: read
-
-env:
-  GIT_CLIFF_VERSION: "v2.7.0"
-  # git-cliff links commits and releases to this repository.
-  REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+permissions: {}
 
 jobs:
-  # ===========================================================================
-  # VALIDATION - Run validation checks on release tags
-  # ===========================================================================
-  validate-opentofu:
-    name: OpenTofu Validate
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-
-      - name: Setup OpenTofu
-        uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f # v1.0.8
-        with:
-          tofu_version: "1.13.10"
-
-      - name: OpenTofu Init
-        run: tofu init -backend=false
-
-      - name: OpenTofu Validate
-        run: tofu validate
-
-      - name: OpenTofu Format Check
-        run: tofu fmt -check -recursive
-
-  validate-tflint:
-    name: TFLint
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-
-      - name: Setup TFLint
-        uses: terraform-linters/setup-tflint@90f302c255ef959cbfb4bd10581afecdb7ece3e6 # v4.1.1
-        with:
-          tflint_version: "v0.56.0"
-
-      - name: TFLint Init
-        run: tflint --init
-
-      - name: TFLint
-        run: tflint --recursive
-
-  # ===========================================================================
-  # CHANGELOG VERIFICATION - Warn if CHANGELOG is outdated
-  # ===========================================================================
-  verify-changelog:
-    name: Verify CHANGELOG
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Generate CHANGELOG
-        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
-        with:
-          version: ${{ env.GIT_CLIFF_VERSION }}
-          config: .cliff.toml
-          args: --output CHANGELOG.generated.md
-
-      - name: Check CHANGELOG diff
-        run: |
-          echo "Verifying CHANGELOG.md is up to date..."
-          if ! diff -q CHANGELOG.md CHANGELOG.generated.md > /dev/null 2>&1; then
-            echo "::warning::CHANGELOG.md may be outdated. Run 'git-cliff --output CHANGELOG.md' to update it"
-            diff CHANGELOG.md CHANGELOG.generated.md || true
-          else
-            echo "CHANGELOG.md is up to date"
-          fi
-
-  # ===========================================================================
-  # CREATE RELEASE - Generate release notes and publish the GitHub release
-  # ===========================================================================
-  create-release:
-    name: Create Release
-    runs-on: ubuntu-24.04
-    needs: [validate-opentofu, validate-tflint, verify-changelog]
+  release:
+    name: Release
     permissions:
       contents: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Generate release notes
-        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
-        with:
-          version: ${{ env.GIT_CLIFF_VERSION }}
-          config: .cliff.toml
-          args: --latest --strip header
-        env:
-          OUTPUT: RELEASE_NOTES.md
-
-      - name: Show release notes
-        run: cat RELEASE_NOTES.md
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
-        with:
-          name: "Release ${{ github.ref_name }}"
-          body_path: RELEASE_NOTES.md
-          generate_release_notes: false
-          files: |
-            CHANGELOG.md
+    uses: tf-scaleway-modules/.github/.github/workflows/module-release.yml@8f6a16c50da530432f87ec20c16cfa390725ebe7 # v1.0.0
+    with:
+      dry-run: ${{ github.event_name != 'push' }}
